@@ -10,7 +10,6 @@ module SameOrigin
 
   private
 
-  # Sec-Fetch-Site ignores the scheme a TLS proxy hides; Origin only serves clients that do not send it.
   def refuse_foreign_write
     if foreign_origin?
       head :forbidden
@@ -19,6 +18,7 @@ module SameOrigin
     end
   end
 
+  # Sec-Fetch-Site ignores the scheme a TLS proxy hides; Origin only serves clients that do not send it.
   def foreign_origin?
     site = request.headers['Sec-Fetch-Site']
     return %w[same-origin none].exclude?(site) if site

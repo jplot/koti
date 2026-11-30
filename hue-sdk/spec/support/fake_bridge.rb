@@ -35,7 +35,7 @@ class FakeBridge
     ca_cert, ca_key = certificate_authority
     signer_cert, signer_key = foreign_ca ? certificate_authority : [ca_cert, ca_key]
     @leaf_key = OpenSSL::PKey::EC.generate('prime256v1')
-    @leaf = certificate("/C=NL/O=Philips Hue/OU=BSB003/CN=#{bridge_id}", @leaf_key, signer_cert, signer_key)
+    @leaf = certificate(leaf_subject(bridge_id), @leaf_key, signer_cert, signer_key)
     @ca_file = Tempfile.create(%w[root-bridge .pem]).tap { |file| file.write(ca_cert.to_pem) }.tap(&:close).path
   end
 
@@ -64,6 +64,8 @@ class FakeBridge
   end
 
   private
+
+  def leaf_subject(bridge_id) = "/C=NL/O=Philips Hue/OU=BSB003#{"/CN=#{bridge_id}" if bridge_id}"
 
   def accept_loop
     loop do

@@ -91,11 +91,7 @@ module Hue
       # @return [OpenSSL::SSL::SSLContext] verifies the chain against the configured authority, not the host name
       # @api private
       def trusting_only_the_authority
-        OpenSSL::SSL::SSLContext.new.tap do |context|
-          context.verify_mode = OpenSSL::SSL::VERIFY_PEER
-          context.verify_hostname = false
-          context.cert_store = Connection.trust_store(Sdk.config.ca_file)
-        end
+        OpenSSL::SSL::SSLContext.new.tap { |context| Connection.trust(context, Sdk.config.ca_file) }
       end
 
       # @return [String] encoded PTR question for the Hue service

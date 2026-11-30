@@ -160,9 +160,7 @@ module Hue
       # @api private
       def pin(http, config)
         http.use_ssl = true
-        http.verify_mode = OpenSSL::SSL::VERIFY_PEER
-        http.verify_hostname = false
-        http.cert_store = trust_store(config.ca_file)
+        trust(http, config.ca_file)
         http.verify_callback = identity_check(config.bridge_id)
       end
 
@@ -178,10 +176,15 @@ module Hue
         end
       end
 
+      # @param target [Net::HTTP, OpenSSL::SSL::SSLContext]
       # @param ca_file [String]
-      # @return [OpenSSL::X509::Store] trusting that authority only
+      # @return [void]
       # @api private
-      def trust_store(ca_file) = OpenSSL::X509::Store.new.tap { |store| store.add_file(ca_file) }
+      def trust(target, ca_file)
+        target.verify_mode = OpenSSL::SSL::VERIFY_PEER
+        target.verify_hostname = false
+        target.cert_store = OpenSSL::X509::Store.new.tap { |store| store.add_file(ca_file) }
+      end
 
       # @param certificate [OpenSSL::X509::Certificate, nil]
       # @return [String, nil] the CN of its subject

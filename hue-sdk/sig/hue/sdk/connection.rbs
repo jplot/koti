@@ -41,7 +41,7 @@ module Hue
 
       def self?.identity_check: (String? bridge_id) -> ^(bool, OpenSSL::X509::StoreContext) -> bool
 
-      def self?.trust_store: (String ca_file) -> OpenSSL::X509::Store
+      def self?.trust: (Net::HTTP | OpenSSL::SSL::SSLContext target, String ca_file) -> void
 
       def self?.common_name: (OpenSSL::X509::Certificate? certificate) -> String?
 

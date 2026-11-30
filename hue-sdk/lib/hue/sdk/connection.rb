@@ -104,12 +104,21 @@ module Hue
       # @raise [TLSError] if the bridge certificate is not trusted
       # @raise [ConnectionError] if the bridge cannot be reached or drops the connection
       # @api private
-      def transport
+      def transport(&) = guard(endpoint, "bridge #{Sdk.config.bridge_id}", &)
+
+      # @param endpoint [String] +host:port+ named in the error messages
+      # @param subject [String] what a failed verification says was not verified
+      # @yieldreturn [Object] the result of the exchange with the bridge
+      # @return [Object] what the block returns
+      # @raise [TLSError] if the bridge certificate is not trusted
+      # @raise [ConnectionError] if the bridge cannot be reached or drops the connection
+      # @api private
+      def guard(endpoint, subject)
         yield
       rescue OpenSSL::SSL::SSLError => e
         raise ConnectionError, "#{endpoint}: #{e.message}" unless e.message.include?('certificate verify failed')
 
-        raise TLSError, "#{endpoint}: bridge #{Sdk.config.bridge_id} not verified (#{e.message})"
+        raise TLSError, "#{endpoint}: #{subject} not verified (#{e.message})"
       rescue *NETWORK_ERRORS => e
         raise ConnectionError, "#{endpoint}: #{e.message}"
       end

@@ -75,4 +75,57 @@ RSpec.describe Hue::Sdk::Discovery do
   ensure
     silent&.close
   end
+
+  describe '.identify' do
+    let(:bridge) { FakeBridge.start(bridge_id: 'ecb5fafffe000002') }
+
+    before { Hue::Sdk.config.ca_file = bridge.ca_file }
+
+    after { bridge.stop }
+
+    it 'names the bridge by its certificate, upper case, without settings or request', :aggregate_failures do
+      expect(Hue::Sdk.identify('127.0.0.1', port: bridge.port)).to eq('ECB5FAFFFE000002')
+      expect(Hue::Sdk.config.bridge_id).to be_nil
+      expect(bridge.requests).to be_empty
+    end
+
+    it 'raises ConnectionError when nothing listens' do
+      port = bridge.port
+      bridge.down!
+      expect { Hue::Sdk.identify('127.0.0.1', port:) }.to raise_error(Hue::Sdk::ConnectionError, /127\.0\.0\.1:#{port}/)
+    end
+
+    it 'raises ConnectionError when the address stays silent' do
+      Hue::Sdk.config.open_timeout = 0.2
+      silent = TCPServer.new('127.0.0.1', 0)
+      expect { Hue::Sdk.identify('127.0.0.1', port: silent.addr[1]) }.to raise_error(Hue::Sdk::ConnectionError)
+    ensure
+      silent&.close
+    end
+
+    it 'raises TLSError when another authority signed the certificate' do
+      stranger = FakeBridge.start(foreign_ca: true)
+      expect { Hue::Sdk.identify('127.0.0.1', port: stranger.port) }.to raise_error(Hue::Sdk::TLSError)
+    ensure
+      stranger&.stop
+    end
+
+    context 'when the environment names a proxy' do
+      let(:proxy) { TCPServer.new('127.0.0.1', 0) }
+
+      around do |example|
+        saved = ENV.fetch('http_proxy', nil)
+        ENV['http_proxy'] = "http://127.0.0.1:#{proxy.addr[1]}"
+        example.run
+      ensure
+        ENV['http_proxy'] = saved
+        proxy.close
+      end
+
+      it 'connects to the bridge itself', :aggregate_failures do
+        expect(Hue::Sdk.identify('127.0.0.1', port: bridge.port)).to eq('ECB5FAFFFE000002')
+        expect(proxy.accept_nonblock(exception: false)).to eq(:wait_readable)
+      end
+    end
+  end
 end

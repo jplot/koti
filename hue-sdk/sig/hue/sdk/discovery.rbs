@@ -18,7 +18,15 @@ module Hue
 
       def self?.discover: (timeout: Integer | Float, address: String, port: Integer) -> Array[Bridge]
 
+      def self?.identify: (host: String, port: Integer) -> String
+
       def self?.parse: (String packet) -> Array[Bridge]
+
+      def self?.peer_certificate: (String host, Integer port) -> OpenSSL::X509::Certificate?
+
+      def self?.trusting_only_the_authority: () -> OpenSSL::SSL::SSLContext
+
+      def self?.common_name: (OpenSSL::X509::Certificate? certificate) -> String?
 
       def self?.query: () -> String
 

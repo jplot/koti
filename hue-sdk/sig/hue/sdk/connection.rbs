@@ -33,6 +33,8 @@ module Hue
 
       def self?.transport: [T] () { () -> T } -> T
 
+      def self?.guard: [T] (String endpoint, String subject) { () -> T } -> T
+
       def self?.establish: (?Integer | Float read_timeout) -> Net::HTTP
 
       def self?.pin: (Net::HTTP http, Configuration::Settings config) -> void

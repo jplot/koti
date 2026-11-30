@@ -4,6 +4,8 @@ module Hue
 
     def self.discover: (?timeout: Integer | Float, ?address: String, ?port: Integer) -> Array[Discovery::Bridge]
 
+    def self.identify: (String host, ?port: Integer) -> String
+
     def self.pair: (?app_name: String, ?instance_name: String) -> Pairing::Credentials
 
     def self.events: () { (Event) -> void } -> void

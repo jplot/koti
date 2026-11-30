@@ -36,6 +36,16 @@ module Hue
     # @api public
     def self.discover(timeout: 4, address: '224.0.0.251', port: 5353) = Discovery.discover(timeout:, address:, port:)
 
+    # Names the bridge answering at an address, from the identifier in its TLS certificate.
+    #
+    # @param host [String] address of the bridge
+    # @param port [Integer] HTTPS port of the bridge
+    # @return [String] bridge identifier, upper case, as expected in {Configuration::Settings#bridge_id}
+    # @raise [ConnectionError] if nothing answers at the address
+    # @raise [TLSError] if the certificate is not signed by the configured authority or carries no CN
+    # @api public
+    def self.identify(host, port: 443) = Discovery.identify(host:, port:)
+
     # Registers an application on the bridge; press its link button first.
     #
     # @param app_name [String] application name, at most 20 characters (default: +hue-sdk+)

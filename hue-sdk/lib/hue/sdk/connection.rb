@@ -95,10 +95,6 @@ module Hue
         end
       end
 
-      # OpenSSL also raises SSLError when the bridge drops a connection without
-      # close_notify, as it does to an event stream idle for 5 minutes: only a
-      # failed verification means the peer is not the configured bridge.
-      #
       # @yieldreturn [Object] the result of the exchange with the bridge
       # @return [Object] what the block returns
       # @raise [TLSError] if the bridge certificate is not trusted
@@ -106,6 +102,10 @@ module Hue
       # @api private
       def transport(&) = guard(endpoint, "bridge #{Sdk.config.bridge_id}", &)
 
+      # OpenSSL also raises SSLError when the bridge drops a connection without
+      # close_notify, as it does to an event stream idle for 5 minutes: only a
+      # failed verification means the peer is not the configured bridge.
+      #
       # @param endpoint [String] +host:port+ named in the error messages
       # @param subject [String] what a failed verification says was not verified
       # @yieldreturn [Object] the result of the exchange with the bridge
@@ -162,7 +162,7 @@ module Hue
         http.use_ssl = true
         http.verify_mode = OpenSSL::SSL::VERIFY_PEER
         http.verify_hostname = false
-        http.cert_store = OpenSSL::X509::Store.new.tap { |store| store.add_file(config.ca_file) }
+        http.cert_store = trust_store(config.ca_file)
         http.verify_callback = identity_check(config.bridge_id)
       end
 
@@ -174,10 +174,19 @@ module Hue
           next preverified unless context.error_depth.zero?
           next false unless preverified && bridge_id
 
-          common_name = context.current_cert.subject.to_a.find { |name, _, _| name == 'CN' }&.at(1).to_s
-          common_name.casecmp?(bridge_id) == true
+          common_name(context.current_cert).to_s.casecmp?(bridge_id) == true
         end
       end
+
+      # @param ca_file [String]
+      # @return [OpenSSL::X509::Store] trusting that authority only
+      # @api private
+      def trust_store(ca_file) = OpenSSL::X509::Store.new.tap { |store| store.add_file(ca_file) }
+
+      # @param certificate [OpenSSL::X509::Certificate, nil]
+      # @return [String, nil] the CN of its subject
+      # @api private
+      def common_name(certificate) = certificate&.subject.to_a.assoc('CN')&.then { it[1].to_s }
 
       # @return [String] +host:port+ of the configured bridge
       # @api private

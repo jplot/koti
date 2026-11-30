@@ -26,8 +26,6 @@ module Hue
 
       def self?.trusting_only_the_authority: () -> OpenSSL::SSL::SSLContext
 
-      def self?.common_name: (OpenSSL::X509::Certificate? certificate) -> String?
-
       def self?.query: () -> String
 
       def self?.listen: (UDPSocket socket, Integer | Float timeout) { (Integer?) -> void } -> Array[Bridge]

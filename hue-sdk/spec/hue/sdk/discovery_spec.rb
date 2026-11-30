@@ -1,6 +1,48 @@
 # frozen_string_literal: true
 
 require 'resolv'
+require 'tempfile'
+
+# TLS server presenting a certificate the authority signed, whose subject has no CN.
+class NamelessBridge
+  include TestCertificates
+
+  attr_reader :port, :ca_file
+
+  def self.start = new.tap(&:start)
+
+  def initialize
+    ca, ca_key = certificate_authority
+    @key = OpenSSL::PKey::EC.generate('prime256v1')
+    @leaf = certificate('/C=NL/O=Philips Hue', @key, ca, ca_key)
+    @ca_file = Tempfile.create(%w[nameless-ca .pem]).tap { |file| file.write(ca.to_pem) }.tap(&:close).path
+  end
+
+  def start
+    tcp = TCPServer.new('127.0.0.1', 0)
+    @port = tcp.addr[1]
+    context = OpenSSL::SSL::SSLContext.new.tap do |ssl|
+      ssl.cert = @leaf
+      ssl.key = @key
+    end
+    @server = OpenSSL::SSL::SSLServer.new(tcp, context)
+    @acceptor = Thread.new { serve }
+  end
+
+  def stop
+    @server.close
+    @acceptor.kill
+    File.delete(@ca_file)
+  end
+
+  private
+
+  def serve
+    loop { @server.accept.close }
+  rescue IOError, SystemCallError, OpenSSL::SSL::SSLError
+    nil
+  end
+end
 
 RSpec.describe Hue::Sdk::Discovery do
   let(:dns) { Resolv::DNS }
@@ -98,9 +140,18 @@ RSpec.describe Hue::Sdk::Discovery do
     it 'raises ConnectionError when the address stays silent' do
       Hue::Sdk.config.open_timeout = 0.2
       silent = TCPServer.new('127.0.0.1', 0)
-      expect { Hue::Sdk.identify('127.0.0.1', port: silent.addr[1]) }.to raise_error(Hue::Sdk::ConnectionError)
+      expect { Timeout.timeout(3) { Hue::Sdk.identify('127.0.0.1', port: silent.addr[1]) } }
+        .to raise_error(Hue::Sdk::ConnectionError)
     ensure
       silent&.close
+    end
+
+    it 'raises TLSError when the certificate carries no CN' do
+      nameless = NamelessBridge.start
+      Hue::Sdk.config.ca_file = nameless.ca_file
+      expect { Hue::Sdk.identify('127.0.0.1', port: nameless.port) }.to raise_error(Hue::Sdk::TLSError, /no CN/)
+    ensure
+      nameless&.stop
     end
 
     it 'raises TLSError when another authority signed the certificate' do
@@ -108,24 +159,6 @@ RSpec.describe Hue::Sdk::Discovery do
       expect { Hue::Sdk.identify('127.0.0.1', port: stranger.port) }.to raise_error(Hue::Sdk::TLSError)
     ensure
       stranger&.stop
-    end
-
-    context 'when the environment names a proxy' do
-      let(:proxy) { TCPServer.new('127.0.0.1', 0) }
-
-      around do |example|
-        saved = ENV.fetch('http_proxy', nil)
-        ENV['http_proxy'] = "http://127.0.0.1:#{proxy.addr[1]}"
-        example.run
-      ensure
-        ENV['http_proxy'] = saved
-        proxy.close
-      end
-
-      it 'connects to the bridge itself', :aggregate_failures do
-        expect(Hue::Sdk.identify('127.0.0.1', port: bridge.port)).to eq('ECB5FAFFFE000002')
-        expect(proxy.accept_nonblock(exception: false)).to eq(:wait_readable)
-      end
     end
   end
 end

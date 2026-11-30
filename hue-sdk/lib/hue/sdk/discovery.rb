@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'net/protocol'
 require 'openssl'
 require 'resolv'
 require 'socket'
@@ -57,7 +58,8 @@ module Hue
       def identify(host:, port:)
         endpoint = "#{host}:#{port}"
         Connection.guard(endpoint, 'bridge') do
-          common_name(peer_certificate(host, port)) or raise TLSError, "#{endpoint}: certificate carries no CN"
+          name = Connection.common_name(peer_certificate(host, port))
+          name&.upcase or raise TLSError, "#{endpoint}: certificate carries no CN"
         end
       end
 
@@ -92,14 +94,9 @@ module Hue
         OpenSSL::SSL::SSLContext.new.tap do |context|
           context.verify_mode = OpenSSL::SSL::VERIFY_PEER
           context.verify_hostname = false
-          context.cert_store = OpenSSL::X509::Store.new.tap { |store| store.add_file(Sdk.config.ca_file) }
+          context.cert_store = Connection.trust_store(Sdk.config.ca_file)
         end
       end
-
-      # @param certificate [OpenSSL::X509::Certificate, nil]
-      # @return [String, nil] the subject CN, upper case
-      # @api private
-      def common_name(certificate) = certificate&.subject.to_a.assoc('CN')&.then { it[1].to_s.upcase }
 
       # @return [String] encoded PTR question for the Hue service
       # @api private

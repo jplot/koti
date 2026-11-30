@@ -39,7 +39,7 @@ module Hue
     # Names the bridge answering at an address, from the identifier in its TLS certificate.
     #
     # @param host [String] address of the bridge
-    # @param port [Integer] HTTPS port of the bridge
+    # @param port [Integer] HTTPS port of the bridge (default: 443)
     # @return [String] bridge identifier, upper case, as expected in {Configuration::Settings#bridge_id}
     # @raise [ConnectionError] if nothing answers at the address
     # @raise [TLSError] if the certificate is not signed by the configured authority or carries no CN

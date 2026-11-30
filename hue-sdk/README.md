@@ -72,7 +72,7 @@ When only an address is known, the bridge names itself in its TLS certificate:
 Hue::Sdk.identify('192.0.2.10') # => "ECB5FAFFFE000001"
 ```
 
-It needs no configuration beyond `ca_file`, sends no HTTP request, and raises `Hue::Sdk::ConnectionError` when
+It needs no configuration, sends no HTTP request, and raises `Hue::Sdk::ConnectionError` when
 nothing answers, `Hue::Sdk::TLSError` when the certificate is not signed by the configured authority.
 
 ## Pairing

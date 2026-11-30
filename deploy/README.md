@@ -6,7 +6,8 @@ koti runs in Docker: `web` (the Rails app, which also serves the front) and `db`
 
 1. Copy `deploy/.env.example` to `deploy/.env`, then fill it:
    - `POSTGRES_PASSWORD`: a long random password, for example from `openssl rand -hex 24`;
-   - `SECRET_KEY_BASE`: from `openssl rand -hex 64`.
+   - `SECRET_KEY_BASE`: from `openssl rand -hex 64`;
+   - `KOTI_HOSTS`: the name and the address you open koti by, separated by commas without spaces (for example `koti.local,192.0.2.10`).
 2. Build and start:
 
    ```sh

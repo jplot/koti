@@ -1,0 +1,8 @@
+module SameOrigin
+  extend ActiveSupport::Concern
+
+  private
+
+  def refuse_foreign_write: () -> void
+  def foreign_origin?: () -> bool
+end

@@ -34,7 +34,8 @@ jobs:
           docker run -d --name db --network koti -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=koti postgres:18
           for attempt in $(seq 1 30); do docker exec db pg_isready -U postgres -d koti && break; sleep 2; done
           docker run -d --name web --network koti -p 3000:3000 \
-            -e DATABASE_URL=postgres://postgres:ci@db/koti -e SECRET_KEY_BASE="$(openssl rand -hex 64)" koti:ci
+            -e DATABASE_URL=postgres://postgres:ci@db/koti -e SECRET_KEY_BASE="$(openssl rand -hex 64)" \
+            -e KOTI_HOSTS=localhost koti:ci
           for attempt in $(seq 1 30); do curl -fsS http://localhost:3000/up && break; sleep 2; done
           curl -fsS http://localhost:3000/up
           curl -fsS http://localhost:3000/login | grep -q '<div id="app">'

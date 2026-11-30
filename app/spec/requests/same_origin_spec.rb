@@ -16,6 +16,11 @@ RSpec.describe 'Same origin' do
     expect(response).to have_http_status(:forbidden)
   end
 
+  it 'refuses a write another app of the same host sends' do
+    put_plan('Sec-Fetch-Site' => 'same-site')
+    expect(response).to have_http_status(:forbidden)
+  end
+
   it 'refuses a write another port of the same host sends' do
     put_plan('Origin' => 'http://www.example.com:8080')
     expect(response).to have_http_status(:forbidden)

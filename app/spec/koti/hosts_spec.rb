@@ -17,8 +17,8 @@ RSpec.describe 'KOTI_HOSTS' do
       expect(hosts('KOTI_HOSTS' => 'koti.example.test,192.0.2.10')).to eq('["koti.example.test", "192.0.2.10"]')
     end
 
-    it 'answers to no host when KOTI_HOSTS is unset' do
-      expect(hosts({})).to eq('[]')
+    it 'checks no host when KOTI_HOSTS is unset' do
+      expect(hosts('KOTI_HOSTS' => nil)).to eq('[]')
     end
   end
 end

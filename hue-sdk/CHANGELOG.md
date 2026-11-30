@@ -7,6 +7,11 @@ and this gem adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- `Hue::Sdk.identify(host, port: 443)` names the bridge answering at an address from the identifier in its TLS
+  certificate, without configuration or HTTP request.
+
 ### Changed
 
 - **Breaking:** `Settings#remote_access` is now `portal_services`, named after the bridge's `portalservices`, which the

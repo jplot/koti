@@ -33,11 +33,17 @@ module Hue
 
       def self?.transport: [T] () { () -> T } -> T
 
+      def self?.guard: [T] (String endpoint, String subject) { () -> T } -> T
+
       def self?.establish: (?Integer | Float read_timeout) -> Net::HTTP
 
       def self?.pin: (Net::HTTP http, Configuration::Settings config) -> void
 
       def self?.identity_check: (String? bridge_id) -> ^(bool, OpenSSL::X509::StoreContext) -> bool
+
+      def self?.trust: (Net::HTTP | OpenSSL::SSL::SSLContext target, String ca_file) -> void
+
+      def self?.common_name: (OpenSSL::X509::Certificate? certificate) -> String?
 
       def self?.endpoint: () -> String
     end

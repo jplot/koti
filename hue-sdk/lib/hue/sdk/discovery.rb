@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
+require 'net/protocol'
+require 'openssl'
 require 'resolv'
 require 'socket'
+require 'timeout'
 
 module Hue
   module Sdk
@@ -43,6 +46,23 @@ module Hue
         socket&.close
       end
 
+      # Names the bridge answering at an address by the identifier in its TLS certificate. Nothing needs
+      # configuring and no HTTP request is sent; only {Configuration::Settings#ca_file} and +open_timeout+ apply.
+      #
+      # @param host [String] address of the bridge
+      # @param port [Integer] HTTPS port of the bridge
+      # @return [String] bridge identifier, upper case, as expected in {Configuration::Settings#bridge_id}
+      # @raise [ConnectionError] if nothing answers at the address
+      # @raise [TLSError] if the certificate is not signed by the configured authority or carries no CN
+      # @api public
+      def identify(host:, port:)
+        endpoint = "#{host}:#{port}"
+        Connection.guard(endpoint, 'bridge') do
+          name = Connection.common_name(peer_certificate(host, port))
+          name&.upcase or raise TLSError, "#{endpoint}: certificate carries no CN"
+        end
+      end
+
       # Extracts the bridges announced in an mDNS response.
       #
       # @param packet [String] raw DNS message
@@ -53,6 +73,25 @@ module Hue
         bridges(message.answer + message.additional)
       rescue Resolv::DNS::DecodeError
         []
+      end
+
+      # @return [OpenSSL::X509::Certificate, nil] the certificate the host presents, once the authority vouches for it
+      # @api private
+      def peer_certificate(host, port)
+        Timeout.timeout(Sdk.config.open_timeout, Net::OpenTimeout) do
+          # Socket.tcp ignores http_proxy: a bridge connection never goes through one.
+          Socket.tcp(host, port) do |tcp|
+            ssl = OpenSSL::SSL::SSLSocket.new(tcp, trusting_only_the_authority)
+            ssl.connect
+            ssl.peer_cert
+          end
+        end
+      end
+
+      # @return [OpenSSL::SSL::SSLContext] verifies the chain against the configured authority, not the host name
+      # @api private
+      def trusting_only_the_authority
+        OpenSSL::SSL::SSLContext.new.tap { |context| Connection.trust(context, Sdk.config.ca_file) }
       end
 
       # @return [String] encoded PTR question for the Hue service

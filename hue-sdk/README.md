@@ -73,7 +73,7 @@ Hue::Sdk.identify('192.0.2.10') # => "ECB5FAFFFE000001"
 ```
 
 It needs no configuration, sends no HTTP request, and raises `Hue::Sdk::ConnectionError` when
-nothing answers, `Hue::Sdk::TLSError` when the certificate is not signed by the configured authority.
+nothing answers, `Hue::Sdk::TLSError` when the certificate is not signed by the configured authority or carries no name.
 
 ## Pairing
 

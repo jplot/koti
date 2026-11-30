@@ -27,6 +27,7 @@ services:
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@db/koti
       SECRET_KEY_BASE: ${SECRET_KEY_BASE:?set SECRET_KEY_BASE in deploy/.env}
       KOTI_TLS: ${KOTI_TLS:-0}
+      KOTI_HOSTS: ${KOTI_HOSTS:?set KOTI_HOSTS in deploy/.env}
     ports:
       - "3000:3000"
 

@@ -24,6 +24,9 @@ Rails.application.configure do
   config.assume_ssl = ENV['KOTI_TLS'] == '1'
   config.force_ssl = ENV['KOTI_TLS'] == '1'
 
+  config.hosts = ENV.fetch('KOTI_HOSTS', '').split(',')
+  config.host_authorization = { exclude: ->(request) { request.path == '/up' } }
+
   # Skip http-to-https redirect for the default health check endpoint.
   # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
 

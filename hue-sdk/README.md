@@ -66,6 +66,15 @@ bridge.model_id  # => "BSB003"
 The query is sent again after 1 and 3 seconds, since Wi-Fi drops multicast packets; the default
 4-second window fits three queries.
 
+When only an address is known, the bridge names itself in its TLS certificate:
+
+```ruby
+Hue::Sdk.identify('192.0.2.10') # => "ECB5FAFFFE000001"
+```
+
+It needs no configuration beyond `ca_file`, sends no HTTP request, and raises `Hue::Sdk::ConnectionError` when
+nothing answers, `Hue::Sdk::TLSError` when the certificate is not signed by the configured authority.
+
 ## Pairing
 
 With `host` and `bridge_id` configured, from `discover` for instance, press the round button on
